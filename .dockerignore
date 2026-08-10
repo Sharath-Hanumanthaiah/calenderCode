@@ -1,0 +1,15 @@
+# Node modules
+node_modules/
+
+# Vite / framework build output
+dist/
+.next/
+.nuxt/
+.output/
+
+# pnpm lockfile (this repo uses npm)
+pnpm-lock.yaml
+
+# OS / editor artifacts
+.DS_Store
+*.log
