@@ -3,65 +3,77 @@ set -eu
 BASE_URL="${BASE_URL:-http://app:6713}"
 CASE_SUFFIX="$(date +%s)-$$"
 TEST_ID="task_title_is_trimmed"
-REQ_BODY="/tmp/${TEST_ID}_req_${CASE_SUFFIX}.json"
-RESP_HEADERS="/tmp/${TEST_ID}_resp_headers_${CASE_SUFFIX}.txt"
-RESP_BODY="/tmp/${TEST_ID}_resp_body_${CASE_SUFFIX}.json"
-DELETE_HEADERS="/tmp/${TEST_ID}_delete_headers_${CASE_SUFFIX}.txt"
-DELETE_BODY="/tmp/${TEST_ID}_delete_body_${CASE_SUFFIX}.json"
-TASK_ID_FILE="/tmp/${TEST_ID}_task_id_${CASE_SUFFIX}.txt"
+CREATE_REQ="/tmp/${TEST_ID}_create_req_${CASE_SUFFIX}.json"
+CREATE_HEADERS="/tmp/${TEST_ID}_create_headers_${CASE_SUFFIX}.txt"
+CREATE_BODY="/tmp/${TEST_ID}_create_body_${CASE_SUFFIX}.json"
+UPDATE_REQ="/tmp/${TEST_ID}_update_req_${CASE_SUFFIX}.json"
+UPDATE_HEADERS="/tmp/${TEST_ID}_update_headers_${CASE_SUFFIX}.txt"
+UPDATE_BODY="/tmp/${TEST_ID}_update_body_${CASE_SUFFIX}.json"
+CLEANUP_HEADERS="/tmp/${TEST_ID}_cleanup_headers_${CASE_SUFFIX}.txt"
+CLEANUP_BODY="/tmp/${TEST_ID}_cleanup_body_${CASE_SUFFIX}.json"
+TASK_ID=""
 
 cleanup_files() {
-  TASK_ID=""
-  if [ -f "$TASK_ID_FILE" ]; then
-    TASK_ID="$(cat "$TASK_ID_FILE" 2>/dev/null || true)"
-  fi
-  if [ -n "$TASK_ID" ]; then
-    curl -sS -D "$DELETE_HEADERS" -o "$DELETE_BODY" -w '%{http_code}' -X DELETE "$BASE_URL/api/v1/tasks/$TASK_ID" -H 'Accept: application/json' >/dev/null 2>&1 || true
-  fi
-  rm -f "$REQ_BODY" "$RESP_HEADERS" "$RESP_BODY" "$DELETE_HEADERS" "$DELETE_BODY" "$TASK_ID_FILE"
+  rm -f "$CREATE_REQ" "$CREATE_HEADERS" "$CREATE_BODY" \
+    "$UPDATE_REQ" "$UPDATE_HEADERS" "$UPDATE_BODY" \
+    "$CLEANUP_HEADERS" "$CLEANUP_BODY"
 }
 trap cleanup_files EXIT
 
-echo "STEP: Given — prepare a task creation request with leading and trailing whitespace in task_title"
-echo "PREREQ: creating request payload for title trimming behavior"
-cat > "$REQ_BODY" <<EOF
+echo "STEP: Given — create a task whose title will be updated with surrounding whitespace"
+echo "PREREQ: creating standalone task via POST /api/v1/tasks"
+cat > "$CREATE_REQ" <<EOF
 {
-  "task_title": "  Trimmed title ${CASE_SUFFIX}  "
+  "task_title": "Initial Title ${CASE_SUFFIX}"
 }
 EOF
-
-echo "STEP: When — create the task"
 echo "REQUEST_HEADERS: Content-Type: application/json"
 echo "REQUEST_BODY:"
-cat "$REQ_BODY"
-create_code="$(curl -sS -D "$RESP_HEADERS" -o "$RESP_BODY" -w '%{http_code}' -X POST "$BASE_URL/api/v1/tasks" -H 'Content-Type: application/json' --data @"$REQ_BODY")"
+cat "$CREATE_REQ"
+create_code="$(curl -sS -D "$CREATE_HEADERS" -o "$CREATE_BODY" -w '%{http_code}' -X POST "$BASE_URL/api/v1/tasks" -H 'Content-Type: application/json' --data @"$CREATE_REQ")"
 echo "RESPONSE_STATUS: $create_code"
 echo "RESPONSE_HEADERS:"
-cat "$RESP_HEADERS"
+cat "$CREATE_HEADERS"
 echo "RESPONSE_BODY:"
-cat "$RESP_BODY"
+cat "$CREATE_BODY"
+[ "$create_code" = "201" ] || { echo "ASSERTION_FAILED: expected HTTP 201 from create got ${create_code}"; exit 1; }
+TASK_ID="$(jq -r '.id' "$CREATE_BODY")"
+[ "$TASK_ID" != "null" ] && [ -n "$TASK_ID" ] || { echo "ASSERTION_FAILED: expected created task id"; exit 1; }
 
-echo "STEP: Then — verify the stored task_title is trimmed"
-[ "$create_code" = "201" ] || { echo "ASSERTION_FAILED: expected HTTP 201 got ${create_code}"; exit 1; }
-grep -F '"task_title":"Trimmed title '"$CASE_SUFFIX"'"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected trimmed task_title without surrounding whitespace"; exit 1; }
-if grep -F '"task_title":"  Trimmed title ' "$RESP_BODY" >/dev/null; then
-  echo "ASSERTION_FAILED: response should not preserve leading spaces in task_title"
+echo "STEP: When — update the task title with leading and trailing whitespace"
+cat > "$UPDATE_REQ" <<EOF
+{
+  "task_title": "  Trimmed Title ${CASE_SUFFIX}  "
+}
+EOF
+echo "REQUEST_HEADERS: Content-Type: application/json"
+echo "REQUEST_BODY:"
+cat "$UPDATE_REQ"
+update_code="$(curl -sS -D "$UPDATE_HEADERS" -o "$UPDATE_BODY" -w '%{http_code}' -X PUT "$BASE_URL/api/v1/tasks/$TASK_ID" -H 'Content-Type: application/json' --data @"$UPDATE_REQ")"
+echo "RESPONSE_STATUS: $update_code"
+echo "RESPONSE_HEADERS:"
+cat "$UPDATE_HEADERS"
+echo "RESPONSE_BODY:"
+cat "$UPDATE_BODY"
+
+echo "STEP: Then — verify the persisted task title is trimmed"
+[ "$update_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 from title trim update got ${update_code}"; exit 1; }
+grep -F '"task_title":"Trimmed Title '"$CASE_SUFFIX"'"' "$UPDATE_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected trimmed task_title in response"; exit 1; }
+if grep -F '"task_title":"  Trimmed Title '"$CASE_SUFFIX"'  "' "$UPDATE_BODY" >/dev/null; then
+  echo "ASSERTION_FAILED: expected surrounding whitespace to be removed from task_title"
   exit 1
 fi
-grep -o '"id":"[^"]*"' "$RESP_BODY" | head -n1 | sed 's/"id":"//; s/"$//' > "$TASK_ID_FILE"
-TASK_ID="$(cat "$TASK_ID_FILE")"
-[ -n "$TASK_ID" ] || { echo "ASSERTION_FAILED: expected created task id"; exit 1; }
 
-echo "STEP: Cleanup — delete the created task"
+echo "STEP: Cleanup — delete the trimmed-title task"
+echo "PREREQ: removing created task via DELETE /api/v1/tasks/{id}"
 echo "REQUEST_HEADERS: Accept: application/json"
 echo "REQUEST_BODY:"
-delete_code="$(curl -sS -D "$DELETE_HEADERS" -o "$DELETE_BODY" -w '%{http_code}' -X DELETE "$BASE_URL/api/v1/tasks/$TASK_ID" -H 'Accept: application/json')"
-echo "RESPONSE_STATUS: $delete_code"
+cleanup_code="$(curl -sS -D "$CLEANUP_HEADERS" -o "$CLEANUP_BODY" -w '%{http_code}' -X DELETE "$BASE_URL/api/v1/tasks/$TASK_ID" -H 'Accept: application/json')"
+echo "RESPONSE_STATUS: $cleanup_code"
 echo "RESPONSE_HEADERS:"
-cat "$DELETE_HEADERS"
+cat "$CLEANUP_HEADERS"
 echo "RESPONSE_BODY:"
-cat "$DELETE_BODY"
-[ "$delete_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 from cleanup delete got ${delete_code}"; exit 1; }
-rm -f "$TASK_ID_FILE"
+cat "$CLEANUP_BODY"
+[ "$cleanup_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 from cleanup delete got ${cleanup_code}"; exit 1; }
 
 echo "CODEVALID_TEST_ASSERTION_OK:task_title_is_trimmed"

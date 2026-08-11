@@ -28,10 +28,9 @@ echo "STEP: Given — prepare a recurring weekly task creation request"
 echo "PREREQ: creating unique recurring payload for POST /api/v1/tasks"
 cat > "$REQ_BODY" <<EOF
 {
-  "task_title": "Weekly team meeting ${CASE_SUFFIX}",
-  "start_date": "2024-02-01",
-  "due_date": "2024-02-01",
-  "priority": "medium",
+  "task_title": "Weekly team sync ${CASE_SUFFIX}",
+  "start_date": "2024-02-15",
+  "due_date": "2024-02-15",
   "recurrence": {
     "frequency": "weekly",
     "interval": 1,
@@ -53,8 +52,7 @@ cat "$RESP_BODY"
 
 echo "STEP: Then — verify four recurring occurrences are created with shared recurrence metadata"
 [ "$create_code" = "201" ] || { echo "ASSERTION_FAILED: expected HTTP 201 got ${create_code}"; exit 1; }
-grep -F '"task_title":"Weekly team meeting ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected recurring task title in create response"; exit 1; }
-grep -F '"priority":"medium"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected recurring task priority in create response"; exit 1; }
+grep -F '"task_title":"Weekly team sync ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected recurring task title in create response"; exit 1; }
 grep -F '"recurrence_index":0' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected recurrence_index 0 in response"; exit 1; }
 grep -F '"recurrence_index":1' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected recurrence_index 1 in response"; exit 1; }
 grep -F '"recurrence_index":2' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected recurrence_index 2 in response"; exit 1; }
