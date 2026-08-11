@@ -2,7 +2,7 @@
 set -eu
 BASE_URL="${BASE_URL:-http://app:6713}"
 CASE_SUFFIX="$(date +%s)-$$"
-TASK_TITLE="Delete Visibility ${CASE_SUFFIX}"
+TITLE="Delete Then List ${CASE_SUFFIX}"
 CREATE_BODY_FILE="/tmp/get_tasks_deleted_task_not_present_create_body_${CASE_SUFFIX}.json"
 CREATE_HEADERS_FILE="/tmp/get_tasks_deleted_task_not_present_create_headers_${CASE_SUFFIX}.txt"
 CREATE_RESPONSE_FILE="/tmp/get_tasks_deleted_task_not_present_create_response_${CASE_SUFFIX}.json"
@@ -15,10 +15,10 @@ cleanup_files() {
 }
 trap cleanup_files EXIT
 
-echo "STEP: Given — create and delete a task"
-echo "PREREQ: creating a task that will be removed before retrieval"
+echo "STEP: Given — create and then delete a task"
+echo "PREREQ: creating a task that will be deleted"
 cat > "$CREATE_BODY_FILE" <<EOF
-{"task_title":"$TASK_TITLE","task_description":"deleted-desc-${CASE_SUFFIX}","start_date":"2024-05-01","due_date":"2024-05-02","priority":"low","remarks":"deleted-remarks-${CASE_SUFFIX}"}
+{"task_title":"$TITLE","task_description":"delete-then-list-desc-${CASE_SUFFIX}","start_date":"2024-07-10","due_date":"2024-07-11","priority":"medium","remarks":"delete-then-list-remarks-${CASE_SUFFIX}"}
 EOF
 echo "REQUEST_HEADERS: Content-Type: application/json | Accept: application/json"
 echo "REQUEST_BODY:"
@@ -33,7 +33,7 @@ cat "$CREATE_RESPONSE_FILE"
 TASK_ID=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$CREATE_RESPONSE_FILE" | head -n 1)
 [ -n "$TASK_ID" ] || { echo "ASSERTION_FAILED: expected created task id"; exit 1; }
 
-echo "PREREQ: deleting the created task before list retrieval"
+echo "PREREQ: deleting the task through DELETE"
 echo "REQUEST_HEADERS: Accept: application/json"
 echo "REQUEST_BODY:"
 delete_code=$(curl -sS -D "$DELETE_HEADERS_FILE" -o "$DELETE_RESPONSE_FILE" -w '%{http_code}' -H 'Accept: application/json' -X DELETE "$BASE_URL/api/v1/tasks/$TASK_ID")
@@ -44,7 +44,7 @@ echo "RESPONSE_BODY:"
 cat "$DELETE_RESPONSE_FILE"
 [ "$delete_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 got ${delete_code}"; exit 1; }
 
-echo "STEP: When — request the task list"
+echo "STEP: When — retrieve all tasks"
 echo "REQUEST_HEADERS: Accept: application/json"
 echo "REQUEST_BODY:"
 list_code=$(curl -sS -D "$LIST_HEADERS_FILE" -o "$LIST_RESPONSE_FILE" -w '%{http_code}' -H 'Accept: application/json' "$BASE_URL/api/v1/tasks")
@@ -54,16 +54,16 @@ cat "$LIST_HEADERS_FILE"
 echo "RESPONSE_BODY:"
 cat "$LIST_RESPONSE_FILE"
 
-echo "STEP: Then — assert the deleted task does not appear in retrieval"
+echo "STEP: Then — assert the deleted task is not present"
 [ "$list_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 got ${list_code}"; exit 1; }
 if grep -F '"id":"'"$TASK_ID"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1; then
-  echo "ASSERTION_FAILED: did not expect deleted task id ${TASK_ID} in list response"
+  echo "ASSERTION_FAILED: did not expect deleted task id ${TASK_ID} in response"
   exit 1
 fi
-if grep -F '"task_title":"'"$TASK_TITLE"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1; then
-  echo "ASSERTION_FAILED: did not expect deleted task title ${TASK_TITLE} in list response"
+if grep -F '"task_title":"'"$TITLE"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1; then
+  echo "ASSERTION_FAILED: did not expect deleted task title ${TITLE} in response"
   exit 1
 fi
 
-echo "STEP: Cleanup — no cleanup required because the task was already deleted"
+echo "STEP: Cleanup — no additional cleanup required"
 echo "CODEVALID_TEST_ASSERTION_OK:get_tasks_deleted_task_not_present"

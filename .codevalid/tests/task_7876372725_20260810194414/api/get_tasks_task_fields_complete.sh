@@ -2,10 +2,12 @@
 set -eu
 BASE_URL="${BASE_URL:-http://app:6713}"
 CASE_SUFFIX="$(date +%s)-$$"
-TASK_TITLE="Meeting ${CASE_SUFFIX}"
-TASK_DESCRIPTION="Team sync ${CASE_SUFFIX}"
-TASK_PRIORITY="high"
-TASK_REMARKS="Bring notes ${CASE_SUFFIX}"
+TITLE="Meeting ${CASE_SUFFIX}"
+DESCRIPTION="Team sync ${CASE_SUFFIX}"
+START_DATE="2024-02-01"
+DUE_DATE="2024-02-05"
+PRIORITY="high"
+REMARKS="Bring notes ${CASE_SUFFIX}"
 CREATE_BODY_FILE="/tmp/get_tasks_task_fields_complete_create_body_${CASE_SUFFIX}.json"
 CREATE_HEADERS_FILE="/tmp/get_tasks_task_fields_complete_create_headers_${CASE_SUFFIX}.txt"
 CREATE_RESPONSE_FILE="/tmp/get_tasks_task_fields_complete_create_response_${CASE_SUFFIX}.json"
@@ -18,10 +20,10 @@ cleanup_files() {
 }
 trap cleanup_files EXIT
 
-echo "STEP: Given — create a task with all display fields populated"
-echo "PREREQ: creating a task that should appear in both task list and schedule representations"
+echo "STEP: Given — create a task with all fields needed for task list and schedule display"
+echo "PREREQ: creating a fully populated task"
 cat > "$CREATE_BODY_FILE" <<EOF
-{"task_title":"$TASK_TITLE","task_description":"$TASK_DESCRIPTION","start_date":"2024-02-01","due_date":"2024-02-05","priority":"$TASK_PRIORITY","remarks":"$TASK_REMARKS"}
+{"task_title":"$TITLE","task_description":"$DESCRIPTION","start_date":"$START_DATE","due_date":"$DUE_DATE","priority":"$PRIORITY","remarks":"$REMARKS"}
 EOF
 echo "REQUEST_HEADERS: Content-Type: application/json | Accept: application/json"
 echo "REQUEST_BODY:"
@@ -36,7 +38,7 @@ cat "$CREATE_RESPONSE_FILE"
 TASK_ID=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$CREATE_RESPONSE_FILE" | head -n 1)
 [ -n "$TASK_ID" ] || { echo "ASSERTION_FAILED: expected created task id"; exit 1; }
 
-echo "STEP: When — request the task list"
+echo "STEP: When — retrieve all tasks"
 echo "REQUEST_HEADERS: Accept: application/json"
 echo "REQUEST_BODY:"
 list_code=$(curl -sS -D "$LIST_HEADERS_FILE" -o "$LIST_RESPONSE_FILE" -w '%{http_code}' -H 'Accept: application/json' "$BASE_URL/api/v1/tasks")
@@ -46,17 +48,17 @@ cat "$LIST_HEADERS_FILE"
 echo "RESPONSE_BODY:"
 cat "$LIST_RESPONSE_FILE"
 
-echo "STEP: Then — assert the returned task contains all required display fields"
+echo "STEP: Then — assert the returned task contains all required fields"
 [ "$list_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 got ${list_code}"; exit 1; }
 grep -F '"id":"'"$TASK_ID"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected task id ${TASK_ID} in response"; exit 1; }
-grep -F '"task_title":"'"$TASK_TITLE"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected task title ${TASK_TITLE} in response"; exit 1; }
-grep -F '"task_description":"'"$TASK_DESCRIPTION"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected task description ${TASK_DESCRIPTION} in response"; exit 1; }
-grep -F '"start_date":"2024-02-01"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected start_date 2024-02-01 in response"; exit 1; }
-grep -F '"due_date":"2024-02-05"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected due_date 2024-02-05 in response"; exit 1; }
-grep -F '"priority":"'"$TASK_PRIORITY"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected priority ${TASK_PRIORITY} in response"; exit 1; }
-grep -F '"remarks":"'"$TASK_REMARKS"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected remarks ${TASK_REMARKS} in response"; exit 1; }
-grep -F '"user_id":"demo-user"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected demo-user ownership in response"; exit 1; }
-grep -F '"created_date":"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected created_date field in response"; exit 1; }
+grep -F '"task_title":"'"$TITLE"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected task_title ${TITLE} in response"; exit 1; }
+grep -F '"task_description":"'"$DESCRIPTION"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected task_description ${DESCRIPTION} in response"; exit 1; }
+grep -F '"start_date":"'"$START_DATE"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected start_date ${START_DATE} in response"; exit 1; }
+grep -F '"due_date":"'"$DUE_DATE"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected due_date ${DUE_DATE} in response"; exit 1; }
+grep -F '"priority":"'"$PRIORITY"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected priority ${PRIORITY} in response"; exit 1; }
+grep -F '"remarks":"'"$REMARKS"'"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected remarks ${REMARKS} in response"; exit 1; }
+grep -F '"user_id":"demo-user"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected user_id demo-user in response"; exit 1; }
+grep -F '"created_date":"' "$LIST_RESPONSE_FILE" >/dev/null 2>&1 || { echo "ASSERTION_FAILED: expected created_date in response"; exit 1; }
 
 echo "STEP: Cleanup — delete the created task"
 echo "REQUEST_HEADERS: Accept: application/json"
