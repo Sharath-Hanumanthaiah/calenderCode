@@ -18,8 +18,8 @@ export const existingTask = {
   id: "task-1",
   task_title: "Prepare sprint report",
   description: "Compile engineering sprint updates.",
-  start_date: "2026-06-10",
-  due_date: "2026-06-12",
+  start_date: "2026-08-10",
+  due_date: "2026-08-12",
   priority: "P2",
   remarks: "Share with product and design.",
   effort: "medium",
@@ -33,8 +33,8 @@ export const archiveNotesTask = {
   id: "task-2",
   task_title: "Archive notes",
   description: "Clean up meeting notes.",
-  start_date: "2026-06-11",
-  due_date: "2026-06-11",
+  start_date: "2026-08-13",
+  due_date: "2026-08-13",
   priority: "P3",
   remarks: "Move to knowledge base.",
   effort: "low",
@@ -48,8 +48,8 @@ export const createdTask = {
   id: "task-created-1",
   task_title: "Draft launch checklist",
   description: "Prepare release checklist for launch readiness.",
-  start_date: "2026-06-10",
-  due_date: "2026-06-12",
+  start_date: "2026-08-10",
+  due_date: "2026-08-12",
   priority: "P1",
   remarks: "Need sign-off from ops.",
   effort: "medium",
@@ -62,15 +62,15 @@ export const createdTask = {
 export const updatedTaskSingle = {
   ...existingTask,
   task_title: "Prepare sprint report - revised",
-  due_date: "2026-06-13",
+  due_date: "2026-08-13",
 };
 
 export const recurringSeriesOccurrence1 = {
   id: "rec-1",
   task_title: "Recurring Daily Standup",
   description: "Standup follow-up task.",
-  start_date: "2026-06-15",
-  due_date: "2026-06-15",
+  start_date: "2026-08-15",
+  due_date: "2026-08-15",
   priority: "P2",
   remarks: "Recurring daily.",
   effort: "low",
@@ -83,16 +83,16 @@ export const recurringSeriesOccurrence1 = {
 export const recurringSeriesOccurrence2 = {
   ...recurringSeriesOccurrence1,
   id: "rec-2",
-  start_date: "2026-06-16",
-  due_date: "2026-06-16",
+  start_date: "2026-08-16",
+  due_date: "2026-08-16",
   is_recurrence_master: false,
 };
 
 export const recurringSeriesOccurrence3 = {
   ...recurringSeriesOccurrence1,
   id: "rec-3",
-  start_date: "2026-06-17",
-  due_date: "2026-06-17",
+  start_date: "2026-08-17",
+  due_date: "2026-08-17",
   is_recurrence_master: false,
 };
 
@@ -130,8 +130,8 @@ export const consistencyCreatedTask = {
   id: "task-consistency-created",
   task_title: "Validate release scope",
   description: "Cross-check release scope with roadmap.",
-  start_date: "2026-06-20",
-  due_date: "2026-06-21",
+  start_date: "2026-08-20",
+  due_date: "2026-08-21",
   priority: "P2",
   remarks: "Discuss blockers in review.",
   effort: "medium",
@@ -144,7 +144,7 @@ export const consistencyCreatedTask = {
 export const consistencyUpdatedTask = {
   ...existingTask,
   task_title: "Prepare sprint report",
-  due_date: "2026-06-23",
+  due_date: "2026-08-23",
 };
 
 export const consistencyInitialTasks = [existingTask, archiveNotesTask, recurringSeriesOccurrence1, recurringSeriesOccurrence2, recurringSeriesOccurrence3];

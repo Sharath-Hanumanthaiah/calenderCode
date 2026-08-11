@@ -24,12 +24,13 @@ test("User deletes only the current instance of a recurring task", async ({ page
   });
 
   await recorder.step("delete this occurrence only", async () => {
-    await page.getByRole("radio", { name: /This occurrence only/i }).nth(1).check();
+    // In "Delete recurring task" section, pick "This occurrence only" (first radio = index 0)
+    await page.getByText("Delete recurring task", { exact: true }).locator("..").locator("input[type='radio']").nth(0).check();
     await page.getByRole("button", { name: "Delete occurrence" }).click();
   });
 
   await recorder.step("verify other series items remain", async () => {
-    await expect(page.getByText("Recurring Daily Standup")).toBeVisible();
+    await expect(page.getByText("Recurring Daily Standup").first()).toBeVisible();
   });
 
   console.log("CODEVALID_TEST_ASSERTION_OK:delete_recurring_task_current_occurrence");

@@ -18,29 +18,38 @@ test("New task can be created as recurring with recurrence pattern", async ({ pa
     await page.goto("/task");
     await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible();
     await page.getByRole("button", { name: "New task" }).click();
+    await expect(page.getByRole("heading", { name: "Create task" })).toBeVisible();
   });
 
   await recorder.step("fill recurring task details", async () => {
-    await page.locator('input').nth(0).fill("Weekly Planning");
-    await page.locator('textarea').fill("Recurring weekly planning task.");
-    await page.getByRole("button", { name: /Select start date|Pick a date/i }).nth(0).click();
-    await page.getByRole("gridcell", { name: "10" }).first().click();
-    await page.getByRole("button", { name: /Select due date|Pick a date/i }).nth(1).click();
-    await page.getByRole("gridcell", { name: "10" }).first().click();
-    await page.getByRole("button", { name: /Select priority/i }).click();
+    const modal = page.locator(".fixed.inset-0.z-50").last();
+    await modal.locator("input").first().fill("Weekly Planning");
+    await modal.locator("textarea").fill("Recurring weekly planning task.");
+    // Pick start date
+    await modal.getByRole("button", { name: "Select start date" }).click();
+    await page.getByRole("gridcell", { name: "14" }).first().click();
+    // Pick due date
+    await modal.getByRole("button", { name: "Select due date" }).click();
+    await page.getByRole("gridcell", { name: "14" }).first().click();
+    // Select priority (nth(0) among comboboxes)
+    await modal.getByRole("combobox").nth(0).click();
     await page.getByRole("option", { name: "P2 (Medium)" }).click();
-    await page.getByRole("button", { name: /Select status/i }).click();
+    // Select status (nth(1))
+    await modal.getByRole("combobox").nth(1).click();
     await page.getByRole("option", { name: /Pending/i }).click();
-    await page.getByRole("button", { name: /Select effort/i }).click();
+    // Select effort (nth(2))
+    await modal.getByRole("combobox").nth(2).click();
     await page.getByRole("option").filter({ hasText: /Medium/i }).click();
-    await page.locator('input').nth(1).fill("Repeat weekly.");
-    await page.getByLabel(/Recurring task/i).check();
-    await page.getByRole("button").filter({ hasText: /^Daily$|^Weekly$|^Monthly$/ }).first().click();
-    await page.getByRole("option", { name: "Weekly" }).click();
-    await page.locator('input[type="number"]').nth(0).fill("1");
-    await page.getByRole("button").filter({ hasText: /On date|After number of occurrences/i }).click();
+    await modal.locator("input").nth(1).fill("Repeat weekly.");
+    // Enable recurring checkbox — reveals Frequency and EndType selects
+    await modal.getByRole("checkbox", { name: /Recurring task/i }).check();
+    // Frequency defaults to "Weekly" (nth(3)); keep it. Interval = 1.
+    await modal.locator("input[type='number']").first().fill("1");
+    // Change end type (nth(4)) to "After number of occurrences"
+    await modal.getByRole("combobox").nth(4).click();
     await page.getByRole("option", { name: /After number of occurrences/i }).click();
-    await page.locator('input[type="number"]').nth(1).fill("2");
+    // Set occurrence count
+    await modal.locator("input[type='number']").last().fill("2");
   });
 
   await recorder.step("save recurring task and verify future instances render", async () => {

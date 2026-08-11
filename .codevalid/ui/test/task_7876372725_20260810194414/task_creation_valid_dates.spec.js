@@ -26,19 +26,25 @@ test("User creates a task with valid start and due dates", async ({ page }, test
   });
 
   await recorder.step("fill valid task details", async () => {
-    await page.locator('input').nth(0).fill("Launch Planning Task");
-    await page.locator('textarea').fill("Prepare launch plan details.");
-    await page.getByRole("button", { name: /Select start date|Pick a date/i }).nth(0).click();
-    await page.getByRole("gridcell", { name: "10" }).first().click();
-    await page.getByRole("button", { name: /Select due date|Pick a date/i }).nth(1).click();
-    await page.getByRole("gridcell", { name: "12" }).first().click();
-    await page.getByRole("button", { name: /Select priority/i }).click();
+    const modal = page.locator(".fixed.inset-0.z-50").last();
+    await modal.locator("input").first().fill("Launch Planning Task");
+    await modal.locator("textarea").fill("Prepare launch plan details.");
+    // Pick start date — button shows placeholder "Select start date" when not set
+    await modal.getByRole("button", { name: "Select start date" }).click();
+    await page.getByRole("gridcell", { name: "14" }).first().click();
+    // Pick due date — button shows placeholder "Select due date" when not set
+    await modal.getByRole("button", { name: "Select due date" }).click();
+    await page.getByRole("gridcell", { name: "16" }).first().click();
+    // Select priority (nth(0) among comboboxes in modal)
+    await modal.getByRole("combobox").nth(0).click();
     await page.getByRole("option", { name: "P1 (High)" }).click();
-    await page.getByRole("button", { name: /Select status/i }).click();
+    // Select status (nth(1))
+    await modal.getByRole("combobox").nth(1).click();
     await page.getByRole("option", { name: /Pending/i }).click();
-    await page.getByRole("button", { name: /Select effort/i }).click();
+    // Select effort (nth(2))
+    await modal.getByRole("combobox").nth(2).click();
     await page.getByRole("option").filter({ hasText: /Medium/i }).click();
-    await page.locator('input').nth(1).fill("Need approval before Friday.");
+    await modal.locator("input").nth(1).fill("Need approval before Friday.");
   });
 
   await recorder.step("save task and verify calendar and list", async () => {

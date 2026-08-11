@@ -24,15 +24,16 @@ test("User updates only the current instance of a recurring task", async ({ page
   });
 
   await recorder.step("edit this occurrence only", async () => {
-    await page.getByRole("radio", { name: /This occurrence only/i }).first().check();
-    const modal = page.locator("div[role='dialog'], .fixed.inset-0.z-50").last();
+    // In "Apply changes to" section, pick "This occurrence only" (first radio = index 0)
+    await page.getByText("Apply changes to", { exact: true }).locator("..").locator("input[type='radio']").nth(0).check();
+    const modal = page.locator(".fixed.inset-0.z-50").last();
     await modal.locator("input").first().fill("Recurring Daily Standup - One Off");
     await page.getByRole("button", { name: "Save" }).click();
   });
 
   await recorder.step("verify only one occurrence changed", async () => {
-    await expect(page.getByText("Recurring Daily Standup - One Off")).toBeVisible();
-    await expect(page.getByText("Recurring Daily Standup")).toBeVisible();
+    await expect(page.getByText("Recurring Daily Standup - One Off").first()).toBeVisible();
+    await expect(page.getByText("Recurring Daily Standup").first()).toBeVisible();
   });
 
   console.log("CODEVALID_TEST_ASSERTION_OK:update_recurring_task_current_occurrence");

@@ -24,12 +24,13 @@ test("User deletes the entire recurring task series", async ({ page }, testInfo)
   });
 
   await recorder.step("delete entire series", async () => {
-    await page.getByRole("radio", { name: /Entire series/i }).nth(1).check();
+    // In "Delete recurring task" section, pick "Entire series" (second radio = index 1)
+    await page.getByText("Delete recurring task", { exact: true }).locator("..").locator("input[type='radio']").nth(1).check();
     await page.getByRole("button", { name: "Delete series" }).click();
   });
 
   await recorder.step("verify future instances removed", async () => {
-    await expect(page.getByText("Recurring Daily Standup")).not.toBeVisible();
+    await expect(page.getByText("Recurring Daily Standup")).toHaveCount(0);
     await expect(page.getByText("No upcoming tasks in this month.")).toBeVisible();
   });
 

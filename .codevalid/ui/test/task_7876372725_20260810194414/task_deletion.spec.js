@@ -13,8 +13,8 @@ test("User deletes an existing task", async ({ page }, testInfo) => {
       id: "task-delete-1",
       task_title: "Task to Delete",
       description: "Delete me.",
-      start_date: "2026-06-10",
-      due_date: "2026-06-10",
+      start_date: "2026-08-11",
+      due_date: "2026-08-11",
       priority: "P3",
       remarks: "Temporary task.",
       effort: "low",
@@ -33,13 +33,14 @@ test("User deletes an existing task", async ({ page }, testInfo) => {
 
   await recorder.step("open page and edit task", async () => {
     await page.goto("/task");
-    await expect(page.getByText("Task to Delete")).toBeVisible();
+    await expect(page.getByText("Task to Delete").first()).toBeVisible();
     await page.getByRole("button", { name: /Task to Delete/i }).click();
     await expect(page.getByRole("heading", { name: "Edit task" })).toBeVisible();
   });
 
   await recorder.step("delete task", async () => {
-    await page.getByRole("button", { name: "Delete" }).click();
+    // Use exact match to avoid matching the task list button which also contains "Delete" in its aria name
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
   });
 
   await recorder.step("verify task removed from both views", async () => {

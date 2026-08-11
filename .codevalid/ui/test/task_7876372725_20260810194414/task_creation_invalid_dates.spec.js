@@ -36,24 +36,30 @@ test("User attempts to create a task with start date after due date", async ({ p
   });
 
   await recorder.step("fill invalid task details", async () => {
-    await page.locator('input').nth(0).fill("Invalid Date Task");
-    await page.locator('textarea').fill("Should fail validation.");
-    await page.getByRole("button", { name: /Select start date|Pick a date/i }).nth(0).click();
-    await page.getByRole("gridcell", { name: "15" }).first().click();
-    await page.getByRole("button", { name: /Select due date|Pick a date/i }).nth(1).click();
+    const modal = page.locator(".fixed.inset-0.z-50").last();
+    await modal.locator("input").first().fill("Invalid Date Task");
+    await modal.locator("textarea").fill("Should fail validation.");
+    // Pick start date (day 20), then due date (day 10) so start > due
+    await modal.getByRole("button", { name: "Select start date" }).click();
+    await page.getByRole("gridcell", { name: "20" }).first().click();
+    await modal.getByRole("button", { name: "Select due date" }).click();
     await page.getByRole("gridcell", { name: "10" }).first().click();
-    await page.getByRole("button", { name: /Select priority/i }).click();
+    // Select priority (nth(0) among comboboxes in modal)
+    await modal.getByRole("combobox").nth(0).click();
     await page.getByRole("option", { name: "P2 (Medium)" }).click();
-    await page.getByRole("button", { name: /Select status/i }).click();
+    // Select status (nth(1))
+    await modal.getByRole("combobox").nth(1).click();
     await page.getByRole("option", { name: /Pending/i }).click();
-    await page.getByRole("button", { name: /Select effort/i }).click();
+    // Select effort (nth(2))
+    await modal.getByRole("combobox").nth(2).click();
     await page.getByRole("option").filter({ hasText: /Low/i }).click();
-    await page.locator('input').nth(1).fill("Keep hidden on failure.");
+    await modal.locator("input").nth(1).fill("Keep hidden on failure.");
   });
 
   await recorder.step("attempt save and verify validation", async () => {
     await page.getByRole("button", { name: "Create" }).click();
-    await expect(page.getByRole("alert")).toContainText("Start date must be before due date.");
+    // Client-side validation fires first with this message (before API call)
+    await expect(page.getByRole("alert")).toContainText("Due date must be on or after the start date.");
     await expect(page.getByText("Invalid Date Task")).toHaveCount(0);
   });
 

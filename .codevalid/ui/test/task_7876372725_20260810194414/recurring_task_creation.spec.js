@@ -24,19 +24,25 @@ test("User creates a recurring task with recurrence pattern", async ({ page }, t
   });
 
   await recorder.step("fill recurring task form", async () => {
-    const modal = page.locator("div[role='dialog'], .fixed.inset-0.z-50").last();
+    const modal = page.locator(".fixed.inset-0.z-50").last();
     await modal.locator("input").first().fill(recurringCreateMaster.task_title);
     await modal.locator("textarea").fill(recurringCreateMaster.description);
-    await modal.getByRole("button", { name: /Select start date/i }).click();
-    await page.getByRole("gridcell", { name: /15/i }).click();
-    await modal.getByRole("button", { name: /Select due date/i }).click();
-    await page.getByRole("gridcell", { name: /15/i }).click();
+    // Pick start date using exact placeholder name
+    await modal.getByRole("button", { name: "Select start date" }).click();
+    await page.getByRole("gridcell", { name: "15" }).first().click();
+    // Pick due date using exact placeholder name
+    await modal.getByRole("button", { name: "Select due date" }).click();
+    await page.getByRole("gridcell", { name: "15" }).first().click();
+    // Enable recurring
     await modal.getByRole("checkbox", { name: /Recurring task/i }).check();
-    await modal.getByRole("button", { name: /^Daily$/i }).click();
+    // Frequency defaults to "Weekly"; change it to "Daily"
+    await modal.locator("button[role='combobox']").filter({ hasText: /Weekly|Daily|Monthly/ }).first().click();
     await page.getByRole("option", { name: "Daily" }).click();
-    await modal.getByRole("button", { name: /On date/i }).click();
+    // Change end type to "After number of occurrences"
+    await modal.locator("button[role='combobox']").filter({ hasText: /On date/ }).first().click();
     await page.getByRole("option", { name: "After number of occurrences" }).click();
-    await modal.locator("input[type='number']").nth(1).fill("3");
+    // Set occurrence count
+    await modal.locator("input[type='number']").last().fill("3");
   });
 
   await recorder.step("save recurring task", async () => {
@@ -44,8 +50,8 @@ test("User creates a recurring task with recurrence pattern", async ({ page }, t
   });
 
   await recorder.step("verify recurring series is shown", async () => {
-    await expect(page.getByText(recurringSeriesTasks[0].task_title)).toBeVisible();
-    await expect(page.getByText(recurringSeriesTasks[1].task_title)).toBeVisible();
+    await expect(page.getByText(recurringSeriesTasks[0].task_title).first()).toBeVisible();
+    await expect(page.getByText(recurringSeriesTasks[1].task_title).first()).toBeVisible();
   });
 
   console.log("CODEVALID_TEST_ASSERTION_OK:recurring_task_creation");
