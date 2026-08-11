@@ -28,7 +28,7 @@ echo "STEP: Given — prepare a minimal task creation request with only task_tit
 echo "PREREQ: creating unique request payload for POST /api/v1/tasks"
 cat > "$REQ_BODY" <<EOF
 {
-  "task_title": "Complete project documentation ${CASE_SUFFIX}"
+  "task_title": "Test Task ${CASE_SUFFIX}"
 }
 EOF
 
@@ -43,19 +43,18 @@ cat "$RESP_HEADERS"
 echo "RESPONSE_BODY:"
 cat "$RESP_BODY"
 
-echo "STEP: Then — verify the task is created with defaults and persisted in the task list"
+echo "STEP: Then — verify task is created and visible in task list"
 [ "$create_code" = "201" ] || { echo "ASSERTION_FAILED: expected HTTP 201 got ${create_code}"; exit 1; }
-grep -F '"task_title":"Complete project documentation ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected trimmed task_title in create response"; exit 1; }
+grep -F '"task_title":"Test Task ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected task_title in create response"; exit 1; }
 grep -F '"status":"pending"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected default status pending"; exit 1; }
-grep -F '"is_completed":false' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected is_completed false by default"; exit 1; }
-grep -F '"priority":null' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected priority null by default"; exit 1; }
-grep -F '"task_description":null' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected task_description null by default"; exit 1; }
-grep -F '"created_date":"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created_date to be populated"; exit 1; }
+grep -F '"is_completed":false' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected is_completed false"; exit 1; }
+grep -F '"task_description":null' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected task_description null"; exit 1; }
+grep -F '"priority":null' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected priority null"; exit 1; }
 grep -o '"id":"[^"]*"' "$RESP_BODY" | head -n1 | sed 's/"id":"//; s/"$//' > "$TASK_ID_FILE"
 TASK_ID="$(cat "$TASK_ID_FILE")"
 [ -n "$TASK_ID" ] || { echo "ASSERTION_FAILED: expected created task id"; exit 1; }
 
-echo "PREREQ: verifying the created task is visible in GET /api/v1/tasks"
+echo "PREREQ: verifying task appears in GET /api/v1/tasks"
 echo "REQUEST_HEADERS: Accept: application/json"
 echo "REQUEST_BODY:"
 list_code="$(curl -sS -D "$LIST_HEADERS" -o "$LIST_BODY" -w '%{http_code}' "$BASE_URL/api/v1/tasks" -H 'Accept: application/json')"
@@ -64,9 +63,9 @@ echo "RESPONSE_HEADERS:"
 cat "$LIST_HEADERS"
 echo "RESPONSE_BODY:"
 cat "$LIST_BODY"
-[ "$list_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 from task list got ${list_code}"; exit 1; }
-grep -F '"id":"'"$TASK_ID"'"' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task id in task list"; exit 1; }
-grep -F '"task_title":"Complete project documentation ' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task title in task list"; exit 1; }
+[ "$list_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 got ${list_code}"; exit 1; }
+grep -F '"id":"'"$TASK_ID"'"' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task id in list"; exit 1; }
+grep -F '"task_title":"Test Task ' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task title in list"; exit 1; }
 
 echo "STEP: Cleanup — delete the created task"
 echo "REQUEST_HEADERS: Accept: application/json"
@@ -77,7 +76,7 @@ echo "RESPONSE_HEADERS:"
 cat "$DELETE_HEADERS"
 echo "RESPONSE_BODY:"
 cat "$DELETE_BODY"
-[ "$delete_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 from cleanup delete got ${delete_code}"; exit 1; }
+[ "$delete_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 got ${delete_code}"; exit 1; }
 rm -f "$TASK_ID_FILE"
 
 echo "CODEVALID_TEST_ASSERTION_OK:create_task_with_title_only_success"

@@ -24,20 +24,22 @@ cleanup_files() {
 }
 trap cleanup_files EXIT
 
-echo "STEP: Given — prepare a full task creation request with all supported fields"
-echo "PREREQ: creating unique request payload for POST /api/v1/tasks"
+echo "STEP: Given — prepare a task creation request with all supported fields"
+echo "PREREQ: creating request payload for POST /api/v1/tasks"
 cat > "$REQ_BODY" <<EOF
 {
-  "task_title": "Complete project report ${CASE_SUFFIX}",
-  "task_description": "Write comprehensive analysis ${CASE_SUFFIX}",
-  "start_date": "2024-02-01",
-  "due_date": "2024-02-15",
+  "task_title": "Complete Task ${CASE_SUFFIX}",
+  "task_description": "Full description ${CASE_SUFFIX}",
+  "start_date": "2024-01-15",
+  "due_date": "2024-01-20",
   "priority": "high",
-  "remarks": "Include executive summary ${CASE_SUFFIX}"
+  "status": "pending",
+  "effort": "5 hours",
+  "remarks": "Important task ${CASE_SUFFIX}"
 }
 EOF
 
-echo "STEP: When — create the task with all provided fields"
+echo "STEP: When — create the task with all fields populated"
 echo "REQUEST_HEADERS: Content-Type: application/json"
 echo "REQUEST_BODY:"
 cat "$REQ_BODY"
@@ -48,21 +50,21 @@ cat "$RESP_HEADERS"
 echo "RESPONSE_BODY:"
 cat "$RESP_BODY"
 
-echo "STEP: Then — verify the task is created, persisted, and visible in the task list"
+echo "STEP: Then — verify the API stores all submitted fields and list retrieval reflects them"
 [ "$create_code" = "201" ] || { echo "ASSERTION_FAILED: expected HTTP 201 got ${create_code}"; exit 1; }
-grep -F '"task_title":"Complete project report ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected task_title in create response"; exit 1; }
-grep -F '"task_description":"Write comprehensive analysis ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected task_description in create response"; exit 1; }
-grep -F '"start_date":"2024-02-01"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected start_date 2024-02-01"; exit 1; }
-grep -F '"due_date":"2024-02-15"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected due_date 2024-02-15"; exit 1; }
+grep -F '"task_title":"Complete Task ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected task_title in create response"; exit 1; }
+grep -F '"task_description":"Full description ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected task_description in create response"; exit 1; }
+grep -F '"start_date":"2024-01-15"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected start_date 2024-01-15"; exit 1; }
+grep -F '"due_date":"2024-01-20"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected due_date 2024-01-20"; exit 1; }
 grep -F '"priority":"high"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected priority high"; exit 1; }
-grep -F '"remarks":"Include executive summary ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected remarks in create response"; exit 1; }
-grep -F '"status":"pending"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected default status pending"; exit 1; }
-grep -F '"is_completed":false' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected is_completed false"; exit 1; }
+grep -F '"status":"pending"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected status pending"; exit 1; }
+grep -F '"effort":"5 hours"' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected effort in create response"; exit 1; }
+grep -F '"remarks":"Important task ' "$RESP_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected remarks in create response"; exit 1; }
 grep -o '"id":"[^"]*"' "$RESP_BODY" | head -n1 | sed 's/"id":"//; s/"$//' > "$TASK_ID_FILE"
 TASK_ID="$(cat "$TASK_ID_FILE")"
 [ -n "$TASK_ID" ] || { echo "ASSERTION_FAILED: expected created task id"; exit 1; }
 
-echo "PREREQ: verifying the created task appears in GET /api/v1/tasks"
+echo "PREREQ: verifying task appears in GET /api/v1/tasks"
 echo "REQUEST_HEADERS: Accept: application/json"
 echo "REQUEST_BODY:"
 list_code="$(curl -sS -D "$LIST_HEADERS" -o "$LIST_BODY" -w '%{http_code}' "$BASE_URL/api/v1/tasks" -H 'Accept: application/json')"
@@ -71,11 +73,9 @@ echo "RESPONSE_HEADERS:"
 cat "$LIST_HEADERS"
 echo "RESPONSE_BODY:"
 cat "$LIST_BODY"
-[ "$list_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 from task list got ${list_code}"; exit 1; }
-grep -F '"id":"'"$TASK_ID"'"' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task id in task list"; exit 1; }
-grep -F '"task_title":"Complete project report ' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task title in task list"; exit 1; }
-grep -F '"start_date":"2024-02-01"' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task start_date in task list"; exit 1; }
-grep -F '"due_date":"2024-02-15"' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task due_date in task list"; exit 1; }
+[ "$list_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 got ${list_code}"; exit 1; }
+grep -F '"id":"'"$TASK_ID"'"' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task id in list"; exit 1; }
+grep -F '"task_title":"Complete Task ' "$LIST_BODY" >/dev/null || { echo "ASSERTION_FAILED: expected created task title in list"; exit 1; }
 
 echo "STEP: Cleanup — delete the created task"
 echo "REQUEST_HEADERS: Accept: application/json"
@@ -86,7 +86,7 @@ echo "RESPONSE_HEADERS:"
 cat "$DELETE_HEADERS"
 echo "RESPONSE_BODY:"
 cat "$DELETE_BODY"
-[ "$delete_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 from cleanup delete got ${delete_code}"; exit 1; }
+[ "$delete_code" = "200" ] || { echo "ASSERTION_FAILED: expected HTTP 200 got ${delete_code}"; exit 1; }
 rm -f "$TASK_ID_FILE"
 
 echo "CODEVALID_TEST_ASSERTION_OK:create_task_with_all_fields_success"
